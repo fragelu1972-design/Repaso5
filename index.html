@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Súper Repaso Interactivo - 5º de Primaria</title>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        :root {
+            --bg-color: #d5e6f5;
+            --container-bg: #ffffff;
+            --text-color: #2c3e50;
+            --primary-color: #3498db;
+            --primary-dark: #2980b9;
+            --success-color: #2ecc71;
+            --error-color: #e74c3c;
+            --accent-color: #f1c40f;
+            --border-radius: 20px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        /* Forzamos que el cuerpo ocupe exactamente la pantalla visible sin dejar hacer scroll */
+        body, html {
+            height: 100%;
+            overflow: hidden;
+            background-color: var(--bg-color);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 10px;
+        }
+
+        /* El contenedor ahora tiene una altura máxima fija basada en la pantalla */
+        .container {
+            width: 100%;
+            max-width: 750px;
+            height: 95vh;
+            max-height: 680px;
+            background: var(--container-bg);
+            padding: 20px 25px;
+            border-radius: var(--border-radius);
+            box-shadow: 0 12px 35px rgba(0,0,0,0.12);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between; /* Distribuye el espacio verticalmente */
+            position: relative;
+        }
+
+        header {
+            text-align: center;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #edf2f7;
+        }
+
+        h1 {
+            color: var(--primary-dark);
+            font-size: 22px;
+            margin-bottom: 4px;
+        }
+
+        /* Pantallas individuales adaptadas para ocupar el espacio estirable */
+        .screen { 
+            display: none; 
+            flex-direction: column;
+            justify-content: space-between;
+            flex-grow: 1;
+            margin-top: 10px;
+            overflow: hidden;
+        }
+        .screen.active { display: flex; }
+
+        .stats-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #edf2f7;
+            padding: 8px 15px;
+            border-radius: 10px;
+            font-weight: bold;
+            font-size: 13px;
+            margin-bottom: 10px;
+        }
+
+        .badge {
+            padding: 3px 8px;
+            border-radius: 6px;
+            color: white;
+            font-size: 11px;
+            text-transform: uppercase;
+        }
+        .badge-lengua { background-color: #e67e22; }
+        .badge-mates { background-color: #9b59b6; }
+        .badge-naturales { background-color: #2ecc71; }
+        .badge-sociales { background-color: #e74c3c; }
+
+        .question-box {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            flex-grow: 1;
+        }
+
+        .question-text {
+            font-size: 17px;
+            font-weight: 600;
+            margin-bottom: 12px;
+            background: #f7fafc;
+            padding: 12px;
+            border-radius: 8px;
+            border-left: 5px solid var(--primary-color);
+        }
+
+        .options-list {
+            list-style: none;
+        }
+
+        .option-item {
+            background: #f8f9fa;
+            border: 2px solid #e2e8f0;
+            padding: 10px 15px;
+            margin-bottom: 8px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .option-item:hover {
+            background: #edf2f7;
+            border-color: #cbd5e0;
+        }
+
+        .option-item.correct {
+            background-color: #d4edda !important;
+            border-color: #2ecc71 !important;
+            color: #155724;
+            font-weight: 600;
+            animation: pop 0.3s ease;
+        }
+
+        .option-item.incorrect {
+            background-color: #f8d7da !important;
+            border-color: #e74c3c !important;
+            color: #721c24;
+        }
+
+        /* Ajustamos el feedback para que no empuje el diseño hacia abajo */
+        .feedback {
+            padding: 10px;
+            border-radius: 8px;
+            display: none;
+            font-size: 13px;
+            margin-top: 5px;
+            max-height: 65px;
+            overflow-y: auto; /* Si el texto es larguísimo, solo hereda scroll interno aquí */
+        }
+        .feedback.correct { display: block; background: #e8f5e9; border-left: 5px solid #2ecc71; }
+        .feedback.incorrect { display: block; background: #ffebee; border-left: 5px solid #e74c3c; }
+
+        .btn {
+            display: block;
+            width: 100%;
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 12px;
+            font-size: 16px;
+            font-weight: bold;
+            border-radius: 10px;
+            cursor: pointer;
+            margin-top: 10px;
+            transition: background 0.2s;
+            text-align: center;
+            box-shadow: 0 4px 6px rgba(52, 152, 219, 0.2);
+        }
+
+        .btn:hover { background: var(--primary-dark); }
+
+        .progress-container {
+            width: 100%;
+            background-color: #e2e8f0;
+            border-radius: 10px;
+            margin-bottom: 8px;
+            height: 8px;
+            overflow: hidden;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background-color: var(--primary-color);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        .timer-container {
+            width: 100%;
+            background-color: #e2e8f0;
+            height: 5px;
+            margin-bottom: 8px;
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .timer-bar {
+            height: 100%;
+            background-color: var(--accent-color);
+            width: 100%;
+        }
+
+        .avatar-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 8px;
+            margin: 10px 0;
+        }
+
+        .avatar-option {
+            font-size: 24px;
+            padding: 6px;
+            border: 2px solid #cbd5e0;
+            border-radius: 10px;
+            cursor: pointer;
+            text-align: center;
+            transition: all 0.2s;
+        }
+
+        .avatar-option.selected {
+            background-color: #edf2f7;
+            border-color: var(--primary-color);
+        }
+
+        .hearts {
+            color: var(--error-color);
+            font-size: 16px;
+            letter-spacing: 1px;
+        }
+
+        .badge-showcase {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin: 10px 0;
+        }
+
+        .medal-card {
+            background: #f7fafc;
+            border: 2px solid #e2e8f0;
+            padding: 6px 10px;
+            border-radius: 10px;
+            text-align: center;
+            font-size: 11px;
+            font-weight: bold;
+            width: 110px;
+        }
+
+        .medal-icon {
+            font-size: 24px;
+            margin-bottom: 2px;
+        }
+
+        /* Contenedor con scroll controlado interno solo para la tabla final si fuera necesario */
+        .table-wrapper {
+            max-height: 160px;
+            overflow-y: auto;
+            margin-top: 10px;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+        }
+
+        .results-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        .results-table th, .results-table td {
+            padding: 8px;
+            text-align: left;
+            font-size: 13px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        .results-table th { background: #f7fafc; position: sticky; top: 0; }
+
+        @keyframes pop {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.02); }
+            100% { transform: scale(1); }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div id="start-screen" class="screen active">
+        <header>
+            <h1>🚀 Súper Test de Repaso Interactivo</h1>
+            <p style="font-size: 13px; color: #7f8c8d;">¡Elige tu personaje, supera misiones y colecciona medallas!</p>
+        </header>
+
+        <div style="margin-top: 10px;">
+            <label style="font-weight: bold; display: block; margin-bottom: 5px; font-size: 14px;">1. Tu nombre de jugador:</label>
+            <input type="text" id="player-name" placeholder="Ej. Álex_Pro, SofíaSaber..." style="width: 100%; padding: 10px; border-radius: 8px; border: 2px solid #cbd5e0; font-size: 14px;">
+        </div>
+
+        <div style="margin-top: 10px;">
+            <label style="font-weight: bold; display: block; margin-bottom: 3px; font-size: 14px;">2. Elige tu Avatar:</label>
+            <div class="avatar-grid" id="avatar-container">
+                <div class="avatar-option selected" onclick="selectAvatar(this)">🦊</div>
+                <div class="avatar-option" onclick="selectAvatar(this)">🚀</div>
+                <div class="avatar-option" onclick="selectAvatar(this)">🐼</div>
+                <div class="avatar-option" onclick="selectAvatar(this)">🐉</div>
+                <div class="avatar-option" onclick="selectAvatar(this)">🦄</div>
+            </div>
+        </div>
+
+        <div style="margin-top: 10px;">
+            <label for="num-questions" style="font-weight: bold; display: block; margin-bottom: 5px; font-size: 14px;">3. Nivel de la misión:</label>
+            <select id="num-questions" style="width: 100%; padding: 10px; border-radius: 8px; border: 2px solid #cbd5e0; font-size: 14px;">
+                <option value="10">Nivel Explorador 🧭 (10 preguntas)</option>
+                <option value="20">Misión Estándar ⚔️ (20 preguntas)</option>
+                <option value="40">Súper Desafío Heroico 🏆 (40 preguntas)</option>
+                <option value="all">¡Maratón Total de Sabiduría 🔥!</option>
+            </select>
+        </div>
+
+        <button class="btn" onclick="startQuiz()">¡Comenzar la Aventura! 🎮</button>
+    </div>
+
+    <div id="quiz-screen" class="screen">
+        <div>
+            <div class="progress-container"><div id="progress" class="progress-bar"></div></div>
+            <div class="timer-container"><div id="timer" class="timer-bar"></div></div>
+            <div class="stats-bar">
+                <div><span id="player-display">🦊</span> <span id="current-q-num">1</span>/<span id="total-q-num">10</span></div>
+                <div><span id="subject-tag" class="badge">---</span></div>
+                <div class="hearts" id="hearts-display">❤️❤️❤️</div>
+                <div>Pts: <span id="score-counter" style="color: var(--success-color);">0</span></div>
+            </div>
+        </div>
+
+        <div class="question-box">
+            <div class="question-text" id="question-text">Cargando pregunta...</div>
+            <ul class="options-list" id="options-container">
+                </ul>
+            <div id="feedback-box" class="feedback"></div>
+        </div>
+
+        <button id="next-btn" class="btn" style="display: none;" onclick="nextQuestion()">Siguiente Pregunta ➡️</button>
+    </div>
+
+    <div id="result-screen" class="screen">
+        <header>
+            <h1>Resultados de la Misión</h1>
+        </header>
+        
+        <div style="text-align: center; margin: 5px 0;">
+            <div style="font-size: 40px; font-weight: bold; color: var(--primary-dark);" id="final-percentage">0%</div>
+            <p style="font-size: 15px; font-weight: 600; color: #34495e;" id="final-comment"></p>
+            <p style="margin-top: 2px; font-size: 13px;">El héroe <span id="end-player-name" style="font-weight: bold;"></span> salvó <span id="correct-count" style="font-weight: bold; color: var(--success-color);">0</span> de <span id="total-count">0</span> saberes.</p>
+        </div>
+
+        <div style="font-size: 13px; font-weight: bold; margin-top: 5px;">Medallas Desbloqueadas:</div>
+        <div class="badge-showcase" id="medals-box">
+            </div>
+
+        <div class="table-wrapper">
+            <table class="results-table">
+                <thead>
+                    <tr>
+                        <th>Asignatura</th>
+                        <th>Rondas</th>
+                        <th>Éxitos</th>
+                        <th>%</th>
+                    </tr>
+                </thead>
+                <tbody id="stats-table-body">
+                    </tbody>
+            </table>
+        </div>
+
+        <button class="btn" onclick="resetToStart()">Configurar Nueva Partida 🔄</button>
+    </div>
+</div>
+
+<script>
+let originalQuestionBank = [];
+let idGlobalCounter = 1;
+let selectedAvatarChar = "🦊";
+
+// Sistema de Audio integrado nativo
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+function playSound(type) {
+    try {
+        let osc = audioCtx.createOscillator();
+        let gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        if (type === 'correct') {
+            osc.type = 'square';
+            osc.frequency.setValueAtTime(300, audioCtx.currentTime);
+            osc.frequency.setValueAtTime(450, audioCtx.currentTime + 0.08);
+            osc.frequency.setValueAtTime(600, audioCtx.currentTime + 0.16);
+            gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.23);
+        } else if (type === 'incorrect') {
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(200, audioCtx.currentTime);
+            osc.frequency.linearRampToValueAtTime(100, audioCtx.currentTime + 0.25);
+            gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.3);
+        }
+    } catch(e) { console.log("Audio deshabilitado o bloqueado."); }
+}
+
+function selectAvatar(element) {
+    document.querySelectorAll(".avatar-option").forEach(el => el.classList.remove("selected"));
+    element.classList.add("selected");
+    selectedAvatarChar = element.innerText;
+}
+
+function generateCurriculum() {
+    originalQuestionBank = []; 
+    const s = { lengua: "Lengua", mates: "Matemáticas", naturales: "C. Naturales", sociales: "C. Sociales" };
+
+    const lenguaRaw = [
+        ["¿Cuál es el sujeto en la oración 'El perro de San Roque no tiene rabo'?", ["El perro de San Roque", "El perro", "San Roque", "no tiene rabo"], 0, "El sujeto es el sintagma nominal completo que realiza la acción."],
+        ["¿Qué tipo de palabra es 'allí'?", ["Adverbio de lugar", "Adverbio de tiempo", "Preposición", "Adjetivo"], 0, "'Allí' indica una ubicación espacial, por tanto es un adverbio de lugar."],
+        ["¿Cuál de estos diptongos contiene una vocal abierta y una cerrada?", ["Causa", "Ciudad", "Cuidar", "Poeta"], 0, "En 'Causa', la 'a' es una vocal abierta y la 'u' es cerrada."],
+        ["¿Cuál es el antónimo de 'efímero'?", ["Duradero", "Corto", "Pasajero", "Rápido"], 0, "Efímero significa que dura muy poco tiempo; su opuesto es duradero."],
+        ["Completa correctamente: 'Ojalá ____ estudiado más'.", ["hubiera", "había", "habrá", "hubieron"], 0, "El modo subjuntivo ('hubiera') se utiliza para expresar deseos u opciones hipotéticas."],
+        ["¿Qué palabra tiene un prefijo de negación?", ["Infeliz", "Subterráneo", "Precocinado", "Rehacer"], 0, "El prefijo 'in-' aporta el valor de negación o privación."],
+        ["¿Cuál es la palabra esdrújula?", ["Plátano", "Balón", "Lápiz", "Mesa"], 0, "Las esdrújulas llevan el acento en la antepenúltima sílaba y siempre se acentúan con tilde."],
+        ["¿Qué elemento de la comunicación recibe el mensaje?", ["Receptor", "Emisor", "Canal", "Código"], 0, "El receptor es quien se encarga de recibir y descodificar la información."],
+        ["¿Qué es un poema de catorce versos endecasílabos con rima consonante?", ["Un soneto", "Un romance", "Una oda", "Una estrofa"], 0, "El soneto tiene una estructura fija de dos cuartetos y dos tercetos."],
+        ["¿Cuál de las siguientes palabras contiene un hiato?", ["Teatro", "Tierra", "Fuego", "Canción"], 0, "Dos vocales abiertas contiguas ('e' y 'a') siempre se separan en sílabas distintas, formando un hiato."],
+        ["¿Cuál es el sufijo que indica profesión en 'panadero'?", ["-ero", "pan-", "-ader-", "-o"], 0, "El sufijo '-ero' se añade a palabras raíz para designar un oficio o profesión."],
+        ["¿Qué conector indica oposición o contraste?", ["Sin embargo", "Por lo tanto", "Además", "En primer lugar"], 0, "'Sin embargo' es un conector de carácter adversativo."],
+        ["¿Cuál de estos sustantivos es colectivo?", ["Jauría", "Perros", "Pájaro", "Alumnos"], 0, "Un sustantivo colectivo nombra en singular a un conjunto de seres (jauría = grupo de perros)."],
+        ["¿Cuál es el tiempo verbal de 'nosotros cantábamos'?", ["Pretérito imperfecto de indicativo", "Pretérito perfecto simple", "Presente", "Condicional"], 0, "Las terminaciones en '-aba' corresponden al pretérito imperfecto de indicativo."],
+        ["¿Cuál es el lexema o raíz de la palabra 'submarino'?", ["mar", "sub-", "marino", "-ino"], 0, "La raíz o parte invariable con el significado principal procede de la palabra 'mar'."]
+    ];
+
+    const matesRaw = [
+        ["¿Cuánto es el resultado de la siguiente operación combinada? 15 x 4 + 12 : 3", ["64", "24", "72", "60"], 0, "Siguiendo la jerarquía: primero multiplicaciones y divisiones (15x4=60, 12:3=4) y luego sumas (60+4=64)."],
+        ["¿Cómo se escribe el número romano CXLIV?", ["144", "164", "114", "94"], 0, "C = 100, XL = 40, IV = 4. Total: 144."],
+        ["¿Cuál es el mínimo común múltiplo (m.c.m.) de 4 y 6?", ["12", "24", "2", "18"], 0, "Los múltiplos de 4 son 4, 8, 12... y los de 6 son 6, 12... El menor de los comunes es 12."],
+        ["Si un ángulo mide exactamente 90 grados, se llama:", ["Ángulo recto", "Ángulo agudo", "Ángulo obtuso", "Ángulo llano"], 0, "Un ángulo de 90 grados es la definición matemática de ángulo recto."],
+        ["¿Cuál es la fracción equivalente a 2/5?", ["4/10", "2/10", "5/2", "4/5"], 0, "Multiplicando tanto numerador como denominador por 2 por amplificación obtenemos 4/10."],
+        ["Expresa en metros la cantidad de 3,5 kilómetros:", ["3500 metros", "350 metros", "35000 metros", "35 metros"], 0, "Para pasar de km a metros multiplicamos por 1000 (3,5 x 1000 = 3500)."],
+        ["¿Qué posición ocupa la cifra 7 en el número 4.572?", ["Decenas", "Centenas", "Unidades", "Unidades de millar"], 0, "El 2 representa las unidades y el 7 ocupa el lugar de las decenas."],
+        ["¿Cuál es el resultado de 0,25 x 100?", ["25", "2,5", "250", "0,0025"], 0, "Al multiplicar un número decimal por 100, movemos la coma dos lugares hacia la derecha."],
+        ["Un triángulo con tres lados completamente desiguales se llama:", ["Escaleno", "Isósceles", "Equilátero", "Rectángulo"], 0, "El triángulo escaleno es aquel que tiene todos sus lados con longitudes diferentes."],
+        ["¿Cuál es el área de un rectángulo de base 8 cm y altura 5 cm?", ["40 cm2", "26 cm2", "13 cm2", "20 cm2"], 0, "El área de un rectángulo se calcula multiplicando la base por su altura (8 x 5 = 40)."],
+        ["¿Cuál es el máximo común divisor (m.c.d.) de 12 y 18?", ["6", "3", "2", "36"], 0, "Los divisores comunes son 1, 2, 3 y 6. El mayor de ellos es el 6."],
+        ["¿Qué porcentaje representa la mitad exacta de una cantidad?", ["50%", "25%", "100%", "5%"], 0, "El total es el 100%, por lo tanto, la mitad exacta equivale al 50%."],
+        ["Si compramos 3 kg de manzanas a 1,50 euros el kilo, ¿cuánto pagamos?", ["4,50 euros", "3,50 euros", "5,00 euros", "4,25 euros"], 0, "Multiplicamos los kilos por el precio unitario: 3 x 1,50 = 4,50 euros."],
+        ["¿Cuántos vértices tiene un cubo en total?", ["8", "6", "12", "4"], 0, "Un cubo posee 6 caras cuadradas, 12 aristas y un total de 8 vértices."],
+        ["¿Cuál es el resultado de sumar las fracciones 3/7 + 2/7?", ["5/7", "5/14", "6/7", "1/7"], 0, "Al tener el mismo denominador, se mantiene este y se suman los numeradores."]
+    ];
+
+    const naturalesRaw = [
+        ["¿Cuál es la unidad más pequeña de los seres vivos que realiza las tres funciones vitales?", ["La célula", "El tejido", "El órgano", "El átomo"], 0, "La célula es la estructura mínima capaz de nutrirse, relacionarse y reproducirse."],
+        ["¿Qué orgánulo de la célula vegetal se encarga de realizar la fotosíntesis?", ["El cloroplasto", "La mitocondria", "El núcleo", "La vacuola"], 0, "Los cloroplastos contienen clorofila, un pigmento verde que capta la luz del sol."],
+        ["¿A qué reino pertenecen los organismos como las levaduras y los mohos?", ["Reino Hongos", "Reino Plantas", "Reino Animal", "Reino Moneras"], 0, "Los hongos componen su propio reino (Fungi) ya que no producen su comida ni se desplazan."],
+        ["¿Cuál es la principal función del aparato respiratorio?", ["Intercambiar oxígeno y dióxido de carbono", "Bombear sangre", "Digerir alimentos", "Filtrar la orina"], 0, "Su función es introducir oxígeno al cuerpo y expulsar el gas residual dióxido de carbono."],
+        ["¿Qué tipo de energía se almacena en los alimentos y en las baterías?", ["Energía química", "Energía térmica", "Energía eléctrica", "Energía luminosa"], 0, "La energía química se libera al producirse transformaciones en los enlaces de la materia."],
+        ["¿Qué propiedad de la materia mide la cantidad de espacio que ocupa un cuerpo?", ["El volumen", "La masa", "La densidad", "La temperatura"], 0, "El volumen determina el espacio bidimensional o tridimensional ocupado por un cuerpo."],
+        ["¿Cuál de los siguientes es un cambio químico en la materia?", ["La combustión de la madera", "La fusión de hielo", "La evaporación de agua", "Romper un papel"], 0, "En la combustión la materia cambia de naturaleza interna transformándose en ceniza y gases."],
+        ["¿Qué órgano del cuerpo humano se encarga de producir la bilis?", ["El hígado", "El estómago", "El páncreas", "El intestino delgado"], 0, "El hígado sintetiza la bilis, la cual ayuda a emulsionar y digerir las grasas."],
+        ["¿Cómo se llaman las plantas que no producen flores ni semillas y se reproducen por esporas?", ["Musgos y helechos", "Gimnospermas", "Angiospermas", "Árboles frutales"], 0, "Los musgos y helechos pertenecen al grupo de las plantas sin flores."],
+        ["¿Cuál de estos animales se clasifica como un invertebrado?", ["El pulpo", "La rana", "El lagarto", "La sardina"], 0, "El pulpo pertenece al grupo de los moluscos y carece de esqueleto interno óseo."],
+        ["¿Qué fuerza invisible atrae a los cuerpos hacia el centro de la Tierra?", ["La gravedad", "El magnetismo", "La fricción", "La electricidad estática"], 0, "La gravedad es la fuerza de atracción mutua que ejerce la masa de la Tierra."],
+        ["¿Cuál de los siguientes objetos representa una máquina simple?", ["La palanca", "El coche", "El ordenador", "La lavadora"], 0, "La palanca, la polea y el plano inclinado son sistemas mecánicos básicos elementales."],
+        ["¿Qué vasos sanguíneos llevan la sangre oxigenada desde el corazón hacia el resto del cuerpo?", ["Las arterias", "Las venas", "Los capilares", "Los nervios"], 0, "Las arterias transportan la sangre oxigenada; las venas la traen de vuelta."],
+        ["¿En qué estado las partículas de la materia están muy juntas, ordenadas y solo vibran?", ["Sólido", "Líquido", "Gaseoso", "Plasma"], 0, "El estado sólido mantiene una forma y un volumen fijos debido a la unión de sus partículas."],
+        ["¿Qué gas es el más abundante en la atmósfera del planeta Tierra?", ["Nitrógeno", "Oxígeno", "Dióxido de carbono", "Argón"], 0, "El nitrógeno compone aproximadamente el 78% del aire que nos rodea."]
+    ];
+
+    const socialesRaw = [
+        ["¿Qué línea imaginaria horizontal divide a la Tierra en Hemisferio Norte y Hemisferio Sur?", ["El Ecuador", "El Meridiano de Greenwich", "El Trópico de Cáncer", "El Eje Terrestre"], 0, "El Ecuador es la línea de latitud cero de referencia planetaria."],
+        ["¿Qué edad de la historia comenzó formalmente con la invención de la escritura?", ["Edad Antigua", "Prehistoria", "Edad Media", "Edad Moderna"], 0, "La invención de la escritura termina el periodo prehistórico dando inicio a la historia."],
+        ["¿Cuál era el estamento no privilegiado que pagaba impuestos durante la Edad Media?", ["El pueblo llano", "La nobleza", "El clero", "Los caballeros"], 0, "El pueblo llano incluía campesinos y artesanos que sostenían la economía feudal."],
+        ["¿Qué cordillera montañosa separa de forma natural la Península Ibérica de Francia?", ["Los Pirineos", "El Sistema Central", "La Cordillera Cantábrica", "Los Sistemas Béticos"], 0, "Los Pirineos constituyen una frontera natural que conecta España con el continente."],
+        ["¿Cuál es la institución del Estado que ejerce el poder legislativo en España?", ["Las Cortes Generales", "El Gobierno", "Los Jueces y Tribunales", "El Rey"], 0, "Las Cortes Generales (Congreso y Senado) debaten y aprueban las leyes españolas."],
+        ["¿Qué hito histórico acontecido en el año 1492 marca el inicio de la Edad Moderna?", ["El descubrimiento de América", "La caída del Imperio Romano", "La Revolución Francesa", "La invención de la imprenta"], 0, "La llegada de la expedición de Cristóbal Colón expandió las fronteras mundiales."],
+        ["¿Cuál es el océano que baña las costas situadas al oeste de la Península Ibérica?", ["Océano Atlántico", "Mar Mediterráneo", "Mar Cantábrico", "Océano Índico"], 0, "La frontera marítima de la costa oeste de la península corresponde al Atlántico."],
+        ["¿Qué clima español se caracteriza por inviernos muy fríos y veranos calurosos y secos?", ["Clima mediterráneo continentalizado", "Clima oceánico", "Clima de montaña", "Clima subtropical"], 0, "Es el clima de la Meseta Central, donde el mar queda lejos y no suaviza las temperaturas."],
+        ["¿Quién fue el primer rey de la dinastía de los Borbones en la historia de España?", ["Felipe V", "Carlos V", "Felipe II", "Fernando VII"], 0, "Felipe V asumió la corona tras la Guerra de Sucesión a comienzos del siglo XVIII."],
+        ["¿Cuál es el pico montañoso más alto de toda la geografía española?", ["El Teide", "El Mulhacén", "El Aneto", "El Veleta"], 0, "El Teide, situado en Tenerife (Canarias), es el punto más alto con 3.715 metros."],
+        ["¿Cómo se llama la ley suprema de la democracia española aprobada en 1978?", ["La Constitución Española", "El Estatuto de Autonomía", "El Código Civil", "La Carta Magna"], 0, "La Constitución de 1978 norma los derechos y deberes organizativos del país."],
+        ["¿En qué comunidad autónoma española se localiza el Parque Natural de Cabo de Gata?", ["Andalucía", "Región de Murcia", "Comunidad Valenciana", "Cataluña"], 0, "Cabo de Gata se encuentra en la provincia de Almería, dentro de Andalucía."],
+        ["¿Qué sector económico comprende las actividades de agricultura, ganadería y pesca?", ["Sector primario", "Sector secundario", "Sector terciario", "Sector cuaternario"], 0, "El sector primario obtiene las materias primas directamente de la naturaleza."],
+        ["¿Cuál es la capital institucional de la Unión Europea?", ["Bruselas", "Estrasburgo", "París", "Madrid"], 0, "Bruselas alberga las sedes operativas de las principales comisiones comunitarias."],
+        ["¿Qué civilización antigua construyó monumentos peninsulares como el Acueducto de Segovia?", ["La Romana", "La Griega", "La Egipcia", "La Fenicia"], 0, "Los romanos colonizaron Hispania dejando tras de sí este acueducto."]
+    ];
+
+    const pushBatch = (arr, subjectName) => {
+        arr.forEach(item => {
+            originalQuestionBank.push({
+                id: idGlobalCounter++,
+                subject: subjectName, 
+                question: item[0], 
+                options: item[1], 
+                correctIndex: item[2], 
+                rationale: item[3]
+            });
+        });
+    };
+
+    pushBatch(lenguaRaw, s.lengua);
+    pushBatch(matesRaw, s.mates);
+    pushBatch(naturalesRaw, s.naturales);
+    pushBatch(socialesRaw, s.sociales);
+}
+
+generateCurriculum();
+
+let activeQuestionBank = [];
+let currentIndex = 0;
+let score = 0;
+let lives = 3;
+let roundTotal = 0;
+let hasAnswered = false;
+let consecutiveCorrects = 0;
+let maxConsecutive = 0;
+let timerInterval = null;
+let timeLeft = 20;
+
+let stats = { "Lengua": { total: 0, correct: 0 }, "Matemáticas": { total: 0, correct: 0 }, "C. Naturales": { total: 0, correct: 0 }, "C. Sociales": { total: 0, correct: 0 } };
+
+function shuffleArray(array) {
+    for (let i = array.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [array[i], array[j]] = [array[j], array[i]];
+    }
+}
+
+function startQuiz() {
+    const selection = document.getElementById("num-questions").value;
+    let nickname = document.getElementById("player-name").value.trim();
+    if (!nickname) nickname = "HéroeAnónimo";
+    
+    generateCurriculum();
+    
+    let pool = JSON.parse(JSON.stringify(originalQuestionBank));
+    shuffleArray(pool);
+
+    let maxRequested = (selection === "all") ? pool.length : parseInt(selection, 10);
+    
+    activeQuestionBank = [];
+    let usadosIds = new Set();
+
+    for(let k = 0; k < pool.length; k++) {
+        if(activeQuestionBank.length >= maxRequested) break;
+        let itemCandidate = pool[k];
+        if(!usadosIds.has(itemCandidate.id)) {
+            usadosIds.add(itemCandidate.id);
+            activeQuestionBank.push(itemCandidate);
+        }
+    }
+
+    currentIndex = 0;
+    score = 0;
+    lives = 3;
+    consecutiveCorrects = 0;
+    maxConsecutive = 0;
+    hasAnswered = false;
+    roundTotal = activeQuestionBank.length;
+
+    for (let key in stats) { stats[key].total = 0; stats[key].correct = 0; }
+
+    document.getElementById("score-counter").innerText = "0";
+    document.getElementById("total-q-num").innerText = roundTotal;
+    document.getElementById("player-display").innerText = selectedAvatarChar;
+    updateHeartsDisplay();
+
+    showScreen("quiz-screen");
+    loadQuestion();
+}
+
+function updateHeartsDisplay() {
+    let heartsStr = "";
+    for(let i=0; i<3; i++) { heartsStr += (i < lives) ? "❤️" : "🖤"; }
+    document.getElementById("hearts-display").innerText = heartsStr;
+}
+
+function startTimer() {
+    clearInterval(timerInterval);
+    timeLeft = 20;
+    const timerBar = document.getElementById("timer");
+    timerBar.style.width = "100%";
+    timerBar.style.backgroundColor = "var(--accent-color)";
+
+    timerInterval = setInterval(() => {
+        timeLeft -= 0.1;
+        let pct = (timeLeft / 20) * 100;
+        timerBar.style.width = `${pct}%`;
+
+        if(timeLeft <= 5) { timerBar.style.backgroundColor = "var(--error-color)"; }
+
+        if (timeLeft <= 0) {
+            clearInterval(timerInterval);
+            timeOutLoss();
+        }
+    }, 100);
+}
+
+function timeOutLoss() {
+    if (hasAnswered) return;
+    hasAnswered = true;
+    playSound('incorrect');
+    lives--;
+    consecutiveCorrects = 0;
+    updateHeartsDisplay();
+
+    const currentQuestion = activeQuestionBank[currentIndex];
+    stats[currentQuestion.subject].total++;
+
+    const feedbackBox = document.getElementById("feedback-box");
+    feedbackBox.innerHTML = `<strong>⏰ ¡Tiempo agotado!</strong> Perdiste una vida. ${currentQuestion.rationale}`;
+    feedbackBox.className = "feedback incorrect";
+    feedbackBox.style.display = "block";
+
+    const items = document.querySelectorAll(".option-item");
+    items.forEach(item => {
+        if (item.innerText === currentQuestion.options[currentQuestion.correctIndex]) {
+            item.classList.add("correct");
+        }
+    });
+
+    document.getElementById("next-btn").style.display = "block";
+    if (lives <= 0) { document.getElementById("next-btn").innerText = "Ver Resultados Finales 📑"; }
+}
+
+function showScreen(screenId) {
+    document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+    document.getElementById(screenId).classList.add("active");
+}
+
+function loadQuestion() {
+    hasAnswered = false;
+    document.getElementById("next-btn").style.display = "none";
+    document.getElementById("next-btn").innerText = "Siguiente Pregunta ➡️";
+    const feedbackBox = document.getElementById("feedback-box");
+    feedbackBox.className = "feedback";
+    feedbackBox.style.display = "none";
+
+    const pct = (currentIndex / roundTotal) * 100;
+    document.getElementById("progress").style.width = `${pct}%`;
+    document.getElementById("current-q-num").innerText = currentIndex + 1;
+
+    const currentQuestion = activeQuestionBank[currentIndex];
+
+    const badge = document.getElementById("subject-tag");
+    badge.innerText = currentQuestion.subject;
+    badge.className = "badge"; 
+    if (currentQuestion.subject === "Lengua") badge.classList.add("badge-lengua");
+    if (currentQuestion.subject === "Matemáticas") badge.classList.add("badge-mates");
+    if (currentQuestion.subject === "C. Naturales") badge.classList.add("badge-naturales");
+    if (currentQuestion.subject === "C. Sociales") badge.classList.add("badge-sociales");
+
+    document.getElementById("question-text").innerText = currentQuestion.question;
+
+    const container = document.getElementById("options-container");
+    container.innerHTML = "";
+
+    let optionsMapped = currentQuestion.options.map((opt, idx) => {
+        return { text: opt, originalIndex: idx };
+    });
+
+    shuffleArray(optionsMapped);
+
+    optionsMapped.forEach(opt => {
+        const li = document.createElement("li");
+        li.className = "option-item";
+        li.innerText = opt.text;
+        li.onclick = () => selectOption(li, opt.originalIndex, currentQuestion.correctIndex, currentQuestion.rationale, currentQuestion.subject, currentQuestion.options);
+        container.appendChild(li);
+    });
+
+    startTimer();
+}
+
+function selectOption(element, selectedIdx, correctIdx, rationale, subject, originalOptionsArr) {
+    if (hasAnswered) return;
+    hasAnswered = true;
+    clearInterval(timerInterval);
+
+    stats[subject].total++;
+    const feedbackBox = document.getElementById("feedback-box");
+
+    if (selectedIdx === correctIdx) {
+        element.classList.add("correct");
+        feedbackBox.innerHTML = `<strong>¡Correcto! 🎉</strong> ${rationale}`;
+        feedbackBox.className = "feedback correct";
+        score++;
+        consecutiveCorrects++;
+        if (consecutiveCorrects > maxConsecutive) maxConsecutive = consecutiveCorrects;
+        stats[subject].correct++;
+        document.getElementById("score-counter").innerText = score;
+        playSound('correct');
+        confetti({ particleCount: 25, spread: 35, origin: { y: 0.75 } });
+    } else {
+        element.classList.add("incorrect");
+        feedbackBox.innerHTML = `<strong>¡Fallo! 💥</strong> ${rationale}`;
+        feedbackBox.className = "feedback incorrect";
+        lives--;
+        consecutiveCorrects = 0;
+        updateHeartsDisplay();
+        playSound('incorrect');
+        
+        const items = document.querySelectorAll(".option-item");
+        items.forEach(item => {
+            if (item.innerText === originalOptionsArr[correctIdx]) {
+                item.classList.add("correct");
+            }
+        });
+    }
+    
+    feedbackBox.style.display = "block";
+    document.getElementById("next-btn").style.display = "block";
+
+    if (lives <= 0) { document.getElementById("next-btn").innerText = "Game Over - Ver Resultados 📑"; }
+}
+
+function nextQuestion() {
+    if (lives <= 0) { showResults(); return; }
+    currentIndex++;
+    if (currentIndex < roundTotal) { loadQuestion(); } else { showResults(); }
+}
+
+function showResults() {
+    clearInterval(timerInterval);
+    showScreen("result-screen");
+    
+    let nickname = document.getElementById("player-name").value.trim();
+    if (!nickname) nickname = "HéroeAnónimo";
+    document.getElementById("end-player-name").innerText = `${selectedAvatarChar} ${nickname}`;
+
+    const finalPct = Math.round((score / roundTotal) * 100);
+    document.getElementById("final-percentage").innerText = `${finalPct}%`;
+    document.getElementById("correct-count").innerText = score;
+    document.getElementById("total-count").innerText = roundTotal;
+
+    let comment = "¡Sigue entrenando para mejorar!";
+    if (lives <= 0) {
+        comment = "¡Misión fallida por falta de energía! 💔";
+    } else if (finalPct >= 90) {
+        comment = "¡Súper Éxito! Maestro del Conocimiento. 🌟";
+        confetti({ particleCount: 120, spread: 70, origin: { y: 0.5 } });
+    } else if (finalPct >= 70) {
+        comment = "¡Espectacular! Mente rápida y entrenada. 🔥";
+        confetti({ particleCount: 70, spread: 50, origin: { y: 0.5 } });
+    } else if (finalPct >= 50) {
+        comment = "¡Superado! Buen trabajo base. 👍";
+    }
+    document.getElementById("final-comment").innerText = comment;
+
+    const medalsBox = document.getElementById("medals-box");
+    medalsBox.innerHTML = "";
+
+    if (lives > 0) { medalsBox.innerHTML += `<div class="medal-card"><div class="medal-icon">🛡️</div>Superviviente</div>`; }
+    if (maxConsecutive >= 5) { medalsBox.innerHTML += `<div class="medal-card"><div class="medal-icon">⚡</div>Racha +5</div>`; }
+    if (stats["Lengua"].total > 0 && stats["Lengua"].correct === stats["Lengua"].total) { medalsBox.innerHTML += `<div class="medal-card"><div class="medal-icon">✍️</div>100% Lengua</div>`; }
+    if (stats["Matemáticas"].total > 0 && stats["Matemáticas"].correct === stats["Matemáticas"].total) { medalsBox.innerHTML += `<div class="medal-card"><div class="medal-icon">🧮</div>100% Mates</div>`; }
+    if (finalPct === 100) { medalsBox.innerHTML += `<div class="medal-card"><div class="medal-icon">👑</div>Pleno Perfecto</div>`; }
+
+    if(medalsBox.innerHTML === "") { medalsBox.innerHTML = "<p style='color:gray; font-style:italic; font-size:12px;'>¡Cerca! Sin medallas esta ronda.</p>"; }
+
+    const tbody = document.getElementById("stats-table-body");
+    tbody.innerHTML = "";
+
+    for (let key in stats) {
+        const row = document.createElement("tr");
+        const perf = stats[key].total === 0 ? 0 : Math.round((stats[key].correct / stats[key].total) * 100);
+        row.innerHTML = `
+            <td><strong>${key}</strong></td>
+            <td>${stats[key].total}</td>
+            <td>${stats[key].correct}</td>
+            <td><span style="font-weight:bold; color:${perf >= 50 ? 'green':'red'}">${perf}%</span></td>
+        `;
+        tbody.appendChild(row);
+    }
+}
+
+function resetToStart() { showScreen("start-screen"); }
+</script>
+
+</body>
+</html>
